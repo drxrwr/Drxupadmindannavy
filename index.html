@@ -7,12 +7,20 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <section id="authScreen" class="container auth-screen">
+    <h1>Masukkan PIN</h1>
+    <input type="password" id="pinInput" placeholder="PIN akses" autocomplete="current-password" />
+    <button id="pinButton">Masuk</button>
+    <p id="pinStatus" aria-live="polite"></p>
+  </section>
+
+  <main id="appShell" hidden>
   <div class="container">
     <h1>Generator Kontak VCF</h1>
 
     <div class="top-fields">
-      <input type="text" id="namaAdmin" placeholder="Nama Admin (misal: OKE ADMIN)" />
-      <input type="text" id="namaNavy" placeholder="Nama Navy (misal: OKE NAVY)" />
+      <input type="text" id="namaAdmin" value="ADMIN" placeholder="Nama Admin" />
+      <input type="text" id="namaNavy" value="NAVY" placeholder="Nama Navy" />
       <select id="pilihanAwal">
         <option value="admin">Mulai dari Admin</option>
         <option value="navy">Mulai dari Navy</option>
@@ -27,6 +35,29 @@
       <textarea id="extraNavy" placeholder="Nomor Tambahan Navy (opsional)"></textarea>
     </div>
 
+    <details class="batch-tools" id="batchTools">
+      <summary>
+        <span>Fitur Tambahan</span>
+        <span class="batch-toggle-label"><span class="when-closed">Buka</span><span class="when-open">Tutup</span></span>
+      </summary>
+      <div class="batch-content">
+        <div class="batch-group">
+          <label for="bulkFiles">Upload banyak file TXT</label>
+          <p id="bulkFilesHelp">Maksimal 20 file. File pertama mengisi kolom 1, file kedua kolom 2, dan seterusnya sesuai urutan daftar file.</p>
+          <input type="file" id="bulkFiles" accept=".txt,text/plain" multiple aria-describedby="bulkFilesHelp bulkUploadStatus" />
+          <p id="bulkUploadStatus" class="batch-status" role="status" aria-live="polite"></p>
+          <ol id="bulkFileOrder" class="batch-file-order" aria-label="Urutan file ke kolom" hidden></ol>
+        </div>
+        <div class="batch-group">
+          <label for="bulkNames">Daftar nama file</label>
+          <p id="bulkNamesHelp">Satu baris untuk satu kolom: baris 1 untuk kolom 1, dan seterusnya. Besar-kecil huruf tetap sesuai input. Baris kosong mengosongkan nama kolom itu.</p>
+          <textarea id="bulkNames" rows="8" placeholder="Aku1&#10;Aku2&#10;Aku3" autocapitalize="off" autocomplete="off" spellcheck="false" aria-describedby="bulkNamesHelp"></textarea>
+          <button type="button" id="applyBulkNames">Isi Nama ke Kolom</button>
+          <p id="bulkNamesStatus" class="batch-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </details>
+
     <!-- ================= TAMBAHAN BARU ================= -->
     <div class="bulk-area">
       <textarea id="bulkInput" placeholder="Paste semua grup di sini..."></textarea>
@@ -35,7 +66,7 @@
     <!-- ================================================= -->
 
     <div class="autofill-fields">
-      <input type="text" id="rangeNomor" placeholder="Contoh: 123-152" />
+      <input type="text" id="rangeNomor" placeholder="Contoh: 123-152" autocapitalize="off" spellcheck="false" />
       <input type="number" id="perBagian" placeholder="Dibagi per berapa" />
       <button onclick="isiOtomatis()">Isi Otomatis Nama File</button>
       <button onclick="hapusOtomatis()">Hapus Nama File</button>
@@ -49,6 +80,7 @@
 
     <div class="file-columns" id="fileColumns"></div>
   </div>
+  </main>
 
   <script src="script.js"></script>
 </body>

@@ -11,6 +11,32 @@ body {
   margin: auto;
 }
 
+.auth-screen {
+  max-width: 420px;
+  margin-top: 80px;
+}
+
+.auth-screen input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+#pinStatus {
+  min-height: 20px;
+  margin: 12px 0 0;
+  color: #444;
+}
+
+#pinStatus.error {
+  color: #b00020;
+}
+
 h1 {
   text-align: center;
   margin-bottom: 20px;
@@ -116,4 +142,149 @@ button:hover {
 
 .file-box button {
   margin-top: auto;
+}
+
+.batch-tools {
+  margin: 0 0 20px;
+  border: 1px solid #c5d9c5;
+  border-radius: 8px;
+  background: #f6faf6;
+}
+
+.batch-tools summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  color: #175d17;
+  cursor: pointer;
+  font-weight: bold;
+  list-style: none;
+}
+
+.batch-tools summary::-webkit-details-marker {
+  display: none;
+}
+
+.batch-toggle-label {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: normal;
+}
+
+.batch-tools .when-open,
+.batch-tools[open] .when-closed {
+  display: none;
+}
+
+.batch-tools[open] .when-open {
+  display: inline;
+}
+
+.batch-content {
+  display: grid;
+  gap: 20px;
+  padding: 16px;
+  border-top: 1px solid #dbe6db;
+}
+
+.batch-group {
+  min-width: 0;
+}
+
+.batch-group label {
+  display: block;
+  font-weight: bold;
+  font-size: 15px;
+}
+
+.batch-group > p {
+  margin: 8px 0;
+  color: #444;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.batch-group input,
+.batch-group textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: 10px;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  background: white;
+  color: black;
+  font: inherit;
+}
+
+.batch-group textarea {
+  display: block;
+  min-height: 180px;
+  margin-bottom: 10px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.batch-group .batch-status {
+  color: #175d17;
+  overflow-wrap: anywhere;
+}
+
+.batch-status:empty {
+  display: none;
+}
+
+.batch-group .batch-status.error {
+  color: #b00020;
+}
+
+.batch-file-order {
+  max-height: 180px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding-left: 24px;
+  margin-bottom: 0;
+  color: #444;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.file-source {
+  margin: 0 0 8px;
+  color: #444;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.batch-tools :focus-visible {
+  outline: 2px solid #176638;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  #extraAdmin, #extraNavy {
+    box-sizing: border-box;
+    min-width: 0;
+    flex-basis: 100%;
+  }
+
+  .top-fields input,
+  .top-fields select,
+  .autofill-fields input,
+  .prefix-area input,
+  #bulkInput {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  .file-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .file-box input {
+    min-width: 0;
+    max-width: 100%;
+  }
 }
