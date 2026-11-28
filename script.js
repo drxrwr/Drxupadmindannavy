@@ -452,26 +452,35 @@ downloadZip.addEventListener("click", () => {
 /* ===== FITUR LAIN TETAP ===== */
 
 function bagiKeKolom() {
-  const text = document.getElementById("bulkInput").value;
-  const areas = document.querySelectorAll(".file-box textarea");
+  const text = document.getElementById("bulkInput").value.trim();
+  const lines = text.split(/\r\n?|\n/).map(line => line.trim());
+  const groups = text ? lines.join("\n").split(/\n{2,}/) : [];
+  const boxes = Array.from(fileColumns.querySelectorAll(".file-box"));
+  const newColumns = document.createDocumentFragment();
 
-  areas.forEach(area => {
-    area.value = "";
-    delete area.parentElement.dataset.sourceName;
+  for (let index = boxes.length; index < groups.length; index++) {
+    const box = createFileBox(index + 1);
+    boxes.push(box);
+    newColumns.appendChild(box);
+  }
+  fileColumns.appendChild(newColumns);
+
+  bulkUploadVersion++;
+  bulkReading = false;
+  fileColumns.inert = false;
+  boxes.forEach((box, index) => {
+    box.querySelector("textarea").value = groups[index] ?? "";
+    box.querySelector('input[type="file"]').value = "";
+    const source = box.querySelector(".file-source");
+    source.textContent = "";
+    source.hidden = true;
+    delete box.dataset.sourceName;
   });
 
-  let index = 0;
-  const lines = text.split('\n');
-
-  lines.forEach(line => {
-    if (index >= defaultColumnCount) return;
-
-    if (line.trim() === "") {
-      index++;
-    } else {
-      areas[index].value += line.trim() + "\n";
-    }
-  });
+  const order = document.getElementById("bulkFileOrder");
+  order.replaceChildren();
+  order.hidden = true;
+  setBatchStatus("bulkUploadStatus", "");
   setBatchStatus("zipStatus", "");
   updateZipButton();
 }
