@@ -43,7 +43,7 @@
       <div class="batch-content">
         <div class="batch-group">
           <label for="bulkFiles">Upload banyak file TXT</label>
-          <p id="bulkFilesHelp">Maksimal 20 file. File pertama mengisi kolom 1, file kedua kolom 2, dan seterusnya sesuai urutan daftar file.</p>
+          <p id="bulkFilesHelp">Bisa pilih lebih dari 20 file sekaligus. Unggahan baru mengganti semua file sebelumnya sesuai urutan pilihan.</p>
           <input type="file" id="bulkFiles" accept=".txt,text/plain" multiple aria-describedby="bulkFilesHelp bulkUploadStatus" />
           <p id="bulkUploadStatus" class="batch-status" role="status" aria-live="polite"></p>
           <ol id="bulkFileOrder" class="batch-file-order" aria-label="Urutan file ke kolom" hidden></ol>
@@ -79,9 +79,14 @@
     <!-- =================================================== -->
 
     <div class="file-columns" id="fileColumns"></div>
+    <div class="zip-download">
+      <button type="button" id="downloadZip" disabled>Download ZIP</button>
+      <p id="zipStatus" class="batch-status" role="status"></p>
+    </div>
   </div>
   </main>
 
+  <script src="zip.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

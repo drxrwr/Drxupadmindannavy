@@ -108,7 +108,21 @@ window.addEventListener("load", function () {
 });
 
 const fileColumns = document.getElementById("fileColumns");
+const downloadZip = document.getElementById("downloadZip");
+const defaultColumnCount = 20;
 let bulkUploadVersion = 0;
+let bulkReading = false;
+let hasBulkUpload = false;
+
+function updateZipButton() {
+  downloadZip.disabled = bulkReading ||
+    !Array.from(fileColumns.querySelectorAll("textarea")).some(area => area.value.trim());
+}
+
+fileColumns.addEventListener("input", () => {
+  setBatchStatus("zipStatus", "");
+  updateZipButton();
+});
 
 function readTextFile(file) {
   return new Promise((resolve, reject) => {
@@ -134,8 +148,7 @@ function formatPhoneNumber(number) {
   return `+${clean.replace(/\D/g, "")}`;
 }
 
-// Buat 20 kolom file input
-for (let i = 1; i <= 20; i++) {
+function createFileBox(i) {
   const box = document.createElement("div");
   box.className = "file-box";
 
@@ -164,18 +177,23 @@ for (let i = 1; i <= 20; i++) {
     const file = this.files[0];
     if (!file) return;
 
-    bulkUploadVersion++;
-    setBatchStatus("bulkUploadStatus", "");
-    document.getElementById("bulkFileOrder").hidden = true;
+    const version = bulkUploadVersion;
 
     try {
       const text = await readTextFile(file);
-      if (this.files[0] !== file) return;
+      if (version !== bulkUploadVersion || !box.isConnected || this.files[0] !== file) return;
       textarea.value = text;
+      box.dataset.sourceName = file.name;
       source.textContent = `File sumber: ${file.name}`;
       source.hidden = false;
+      setBatchStatus("bulkUploadStatus", "");
+      setBatchStatus("zipStatus", "");
+      document.getElementById("bulkFileOrder").hidden = true;
+      updateZipButton();
     } catch (error) {
-      alert(error.message);
+      if (version === bulkUploadVersion && box.isConnected && this.files[0] === file) {
+        alert(error.message);
+      }
     }
   });
   // ==========================
@@ -183,7 +201,8 @@ for (let i = 1; i <= 20; i++) {
   const button = document.createElement("button");
   button.textContent = "Download .vcf";
   button.addEventListener("click", () => {
-    generateVCF(filename.value.trim(), textarea.value.trim());
+    const vcf = generateVCF(filename.value.trim(), textarea.value.trim());
+    downloadFile(new Blob([vcf.content], { type: "text/vcard" }), vcf.name);
   });
 
   box.appendChild(filename);
@@ -192,38 +211,50 @@ for (let i = 1; i <= 20; i++) {
   box.appendChild(textarea);
   box.appendChild(button);
 
-  fileColumns.appendChild(box);
+  return box;
+}
+
+for (let i = 1; i <= defaultColumnCount; i++) {
+  fileColumns.appendChild(createFileBox(i));
 }
 
 document.getElementById("bulkFiles").addEventListener("change", async function () {
-  const version = ++bulkUploadVersion;
   const files = Array.from(this.files);
-  const boxes = Array.from(document.querySelectorAll(".file-box"));
+  this.value = "";
   if (!files.length) return;
-
-  if (files.length > boxes.length) {
-    setBatchStatus("bulkUploadStatus", `Maksimal ${boxes.length} file sekaligus. Kamu memilih ${files.length} file; isi kolom belum diubah.`, true);
-    this.value = "";
-    return;
-  }
 
   if (files.some(file => !/\.txt$/i.test(file.name))) {
     setBatchStatus("bulkUploadStatus", "Pilih file TXT saja. Isi kolom belum diubah.", true);
-    this.value = "";
     return;
   }
 
-  setBatchStatus("bulkUploadStatus", `Membaca ${files.length} file...`);
+  const version = ++bulkUploadVersion;
+  bulkReading = true;
+  fileColumns.inert = true;
+  updateZipButton();
+  setBatchStatus("bulkUploadStatus", "Membaca " + files.length + " file...");
+  setBatchStatus("zipStatus", "");
 
   try {
-    // Tunggu semua file agar urutan tetap sama meskipun waktu bacanya berbeda.
     const texts = await Promise.all(files.map(readTextFile));
     if (version !== bulkUploadVersion) return;
 
-    files.forEach((file, index) => {
-      const box = boxes[index];
+    // Nama yang disiapkan sebelum upload pertama tetap dipakai.
+    const previousNames = hasBulkUpload ? [] :
+      Array.from(fileColumns.querySelectorAll(".file-name"), input => input.value);
+    const columns = document.createDocumentFragment();
+    const orderItems = document.createDocumentFragment();
+    const columnCount = Math.max(defaultColumnCount, files.length);
+
+    for (let index = 0; index < columnCount; index++) {
+      const box = createFileBox(index + 1);
+      box.querySelector(".file-name").value = previousNames[index] ?? "";
+      columns.appendChild(box);
+
+      const file = files[index];
+      if (!file) continue;
+      box.dataset.sourceName = file.name;
       const upload = box.querySelector('input[type="file"]');
-      upload.value = "";
       try {
         const transfer = new DataTransfer();
         transfer.items.add(file);
@@ -233,25 +264,34 @@ document.getElementById("bulkFiles").addEventListener("change", async function (
       }
       box.querySelector("textarea").value = texts[index];
       const source = box.querySelector(".file-source");
-      source.textContent = `File sumber: ${file.name}`;
+      source.textContent = "File sumber: " + file.name;
       source.hidden = false;
-    });
 
-    const order = document.getElementById("bulkFileOrder");
-    order.replaceChildren();
-    files.forEach((file, index) => {
       const item = document.createElement("li");
-      item.textContent = `Kolom ${index + 1} \u2190 ${file.name}`;
-      order.appendChild(item);
-    });
+      item.textContent = "Kolom " + (index + 1) + " ← " + file.name;
+      orderItems.appendChild(item);
+    }
+
+    fileColumns.replaceChildren(columns);
+    const order = document.getElementById("bulkFileOrder");
+    order.replaceChildren(orderItems);
     order.hidden = false;
-    setBatchStatus("bulkUploadStatus", `${files.length} file berhasil mengisi kolom 1${files.length > 1 ? `\u2013${files.length}` : ""}.`);
+    if (hasBulkUpload) {
+      document.getElementById("bulkNames").value = "";
+      setBatchStatus("bulkNamesStatus", "");
+    }
+    hasBulkUpload = true;
+    setBatchStatus("bulkUploadStatus", files.length + " file TXT dimuat. Unggahan sebelumnya sudah diganti.");
   } catch (error) {
     if (version === bulkUploadVersion) {
-      setBatchStatus("bulkUploadStatus", `${error.message} Isi kolom belum diubah.`, true);
+      setBatchStatus("bulkUploadStatus", error.message + " Isi kolom belum diubah.", true);
     }
   } finally {
-    if (version === bulkUploadVersion) this.value = "";
+    if (version === bulkUploadVersion) {
+      bulkReading = false;
+      fileColumns.inert = false;
+      updateZipButton();
+    }
   }
 });
 
@@ -273,7 +313,7 @@ document.getElementById("applyBulkNames").addEventListener("click", function () 
   setBatchStatus("bulkNamesStatus", `${names.filter(Boolean).length} nama diterapkan sesuai urutan baris. Besar-kecil huruf tetap sesuai input.`);
 });
 
-function generateVCF(fileName, rawText) {
+function generateVCF(fileName, rawText, fallbackName = "contacts") {
   const namaAdmin = document.getElementById("namaAdmin").value.trim() || "ADMIN";
   const namaNavy = document.getElementById("namaNavy").value.trim() || "NAVY";
   const awal = document.getElementById("pilihanAwal").value;
@@ -352,12 +392,62 @@ function generateVCF(fileName, rawText) {
   const prefixInput = document.getElementById("prefixFile").value.trim();
   const prefix = prefixInput ? prefixInput : "ADMIN NAVY";
 
-  const blob = new Blob([vcfContent], { type: "text/vcard" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `${prefix} ${fileName || 'contacts'}.vcf`;
-  a.click();
+  return { name: `${prefix} ${fileName || fallbackName}.vcf`, content: vcfContent };
 }
+
+function downloadFile(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+downloadZip.addEventListener("click", () => {
+  const entries = [];
+  const usedNames = new Set();
+  let skipped = 0;
+
+  try {
+    for (const box of fileColumns.querySelectorAll(".file-box")) {
+      const rawText = box.querySelector("textarea").value.trim();
+      if (!rawText) continue;
+
+      const fileName = box.querySelector(".file-name").value.trim();
+      const sourceName = box.dataset.sourceName?.replace(/\.txt$/i, "");
+      const vcf = generateVCF(fileName, rawText, sourceName || "contacts");
+      if (!vcf.content) {
+        skipped++;
+        continue;
+      }
+
+      const basename = vcf.name.slice(0, -4).replace(/[/\\:*?"<>|\p{Cc}]/gu, "_");
+      let name = basename + ".vcf";
+      let suffix = 2;
+      while (usedNames.has(name.toLowerCase())) {
+        name = basename + " (" + suffix + ").vcf";
+        suffix++;
+      }
+
+      usedNames.add(name.toLowerCase());
+      entries.push({ name, content: vcf.content });
+    }
+
+    if (!entries.length) {
+      setBatchStatus("zipStatus", "Belum ada nomor kontak valid untuk diunduh.", true);
+      return;
+    }
+
+    downloadFile(createZip(entries), "ADMIN NAVY.zip");
+    const skippedMessage = skipped ? " " + skipped + " kolom tanpa nomor valid dilewati." : "";
+    setBatchStatus("zipStatus", "ZIP berisi " + entries.length + " file VCF." + skippedMessage);
+  } catch (error) {
+    setBatchStatus("zipStatus", error.message || "ZIP gagal dibuat. Coba ulangi.", true);
+  }
+});
 
 /* ===== FITUR LAIN TETAP ===== */
 
@@ -365,13 +455,16 @@ function bagiKeKolom() {
   const text = document.getElementById("bulkInput").value;
   const areas = document.querySelectorAll(".file-box textarea");
 
-  areas.forEach(a => a.value = "");
+  areas.forEach(area => {
+    area.value = "";
+    delete area.parentElement.dataset.sourceName;
+  });
 
   let index = 0;
   const lines = text.split('\n');
 
   lines.forEach(line => {
-    if (index >= areas.length) return;
+    if (index >= defaultColumnCount) return;
 
     if (line.trim() === "") {
       index++;
@@ -379,6 +472,8 @@ function bagiKeKolom() {
       areas[index].value += line.trim() + "\n";
     }
   });
+  setBatchStatus("zipStatus", "");
+  updateZipButton();
 }
 
 /* ===== ISI OTOMATIS (UPGRADE) ===== */
